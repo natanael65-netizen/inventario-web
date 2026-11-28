@@ -770,9 +770,14 @@ async function ativarSomConsumo(){
   const msgEl=$('dashConsumoAlertas');if(msgEl&&calcularAlertasConsumo().length)msgEl.insertAdjacentHTML('afterbegin','<div class="badge ok">Som de teste emitido; alertas ativos monitorados.</div>');
  }catch(e){if(b){b.disabled=false;b.textContent='Tentar ativar som novamente';}alert('Não foi possível emitir o som: '+(e?.message||e));}
 }
-function tocarAlertaConsumo(){
- if(!isAdmin()||!consumoAudio||consumoAudio.state!=='running')return;
- const tocar=(freq,dur,atraso)=>{const osc=consumoAudio.createOscillator(),gain=consumoAudio.createGain();osc.connect(gain);gain.connect(consumoAudio.destination);osc.type='sine';osc.frequency.value=freq;gain.gain.setValueAtTime(.001,consumoAudio.currentTime+atraso);gain.gain.linearRampToValueAtTime(.18,consumoAudio.currentTime+atraso+.03);gain.gain.exponentialRampToValueAtTime(.001,consumoAudio.currentTime+atraso+dur);osc.start(consumoAudio.currentTime+atraso);osc.stop(consumoAudio.currentTime+atraso+dur);};tocar(880,.28,0);tocar(660,.32,.38);
+async function tocarAlertaConsumo(){
+ if(!isAdmin()||!consumoAudio)return false;
+ try{
+  if(consumoAudio.state==='suspended')await consumoAudio.resume();
+  if(consumoAudio.state!=='running')return false;
+  const tocar=(freq,dur,atraso)=>{const osc=consumoAudio.createOscillator(),gain=consumoAudio.createGain();osc.connect(gain);gain.connect(consumoAudio.destination);osc.type='sine';osc.frequency.value=freq;gain.gain.setValueAtTime(.001,consumoAudio.currentTime+atraso);gain.gain.linearRampToValueAtTime(.18,consumoAudio.currentTime+atraso+.03);gain.gain.exponentialRampToValueAtTime(.001,consumoAudio.currentTime+atraso+dur);osc.start(consumoAudio.currentTime+atraso);osc.stop(consumoAudio.currentTime+atraso+dur);};
+  tocar(880,.28,0);tocar(660,.32,.38);return true;
+ }catch(e){console.warn('Não foi possível reproduzir o alerta sonoro.',e);return false;}
 }
 async function monitorarAlertasConsumo(){
  if(!usuario||!isAdmin())return;
@@ -789,12 +794,15 @@ async function monitorarAlertasConsumo(){
  }));
  const {data:avisos,error:rpcError}=await sb.rpc('sincronizar_alertas_consumo',{p_alertas:payload});
  if(rpcError){console.warn('Falha ao persistir ocorrências de consumo.',rpcError);}
- else if(Array.isArray(avisos)&&avisos.length&&consumoAudio&&consumoAudio.state==='running'){
-  tocarAlertaConsumo();
+ else if(Array.isArray(avisos)&&avisos.length){
+  const tocou=await tocarAlertaConsumo();
   const ids=avisos.map(a=>a.id).filter(Boolean);
-  if(ids.length){
+  if(tocou&&ids.length){
    const {error:ackError}=await sb.rpc('confirmar_envio_alerta_consumo',{p_ids:ids});
    if(ackError)console.warn('Som emitido, mas não foi possível confirmar o envio no histórico.',ackError);
+  }else if(!tocou){
+   console.warn('Há alerta de consumo aguardando áudio. Verifique se o som foi ativado nesta sessão do navegador.');
+   const aviso=$('dashConsumoAlertas');if(aviso)aviso.insertAdjacentHTML('afterbegin','<div class="badge att">Alerta sonoro aguardando áudio ativo neste navegador.</div>');
   }
  }
  const el=$('dashConsumoAlertas');
