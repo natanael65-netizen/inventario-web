@@ -258,7 +258,7 @@ const cfg={SUPABASE_URL:window.SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY:window.SUPA
 const sb=supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
 let usuario=null,perfil=null,restaurantes=[],pecas=[],pecasRest=[],usuarios=[],movs=[],estoque=[],equipamentos=[],pirometros=[],dashboardPiroResumo=null,ferramentas=[],usuarioRestaurantes=[],consumoLeituras=[],consumoMetas=[],limpezasExaustao=[];
 let leituraConsumoEmEdicao=null,consumoAudio=null;
-const pdvsPermitidosExaustao=new Set(['ASP','CMA','MGB','MGA','DMA','MCS','DMN','MAV','LDA','LGP','BLO','ROY','DLN','LNT']);
+const pdvsPermitidosExaustao=new Set(['ASP','CMA','MGB','MGA','DMA','MCS','DMN','MAV','LDA','LGP','BLO','ROY','DLN','LNT','TESTE-ALERTA']);
 const frequenciasExaustao={DUTOS:3,EXAUSTOR:1,LAVADOR:1};
 const nomesExaustao={DUTOS:'Limpeza dos dutos de exaustão',EXAUSTOR:'Limpeza do Exaustor',LAVADOR:'Limpeza do lavador de fumaça'};
 let pecaEdit=null,equipEdit=null,ferrEdit=null,piroEdit=null,usuarioEdit=null;
