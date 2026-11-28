@@ -696,6 +696,7 @@ function renderConsumo(){
  const totalAgua=rows.filter(x=>x.tipo==='AGUA').reduce((n,x)=>n+x.consumo_mes,0),totalEnergia=rows.filter(x=>x.tipo==='ENERGIA').reduce((n,x)=>n+x.consumo_mes,0);
 $('consumoResumo').innerHTML=`<div class="kpi">Consumo do último intervalo<b>${fmtConsumo(total)}</b></div><div class="kpi">Água acumulada no mês<b>${fmtConsumo(totalAgua)} m³</b></div><div class="kpi">Energia acumulada no mês<b>${fmtConsumo(totalEnergia)} kWh</b></div><div class="kpi red">PDVs acima da meta<b>${alertas}</b></div><div class="kpi">Intervalos calculados<b>${rows.filter(x=>x.media_diaria!==null).length}</b></div>`;
 
+}
 function renderHistoricoConsumo(){
  const body=$('consumoHistoricoBody');if(!body)return;
  const rest=$('cHistFiltroRest')?.value||'',tipo=$('cHistFiltroTipo')?.value||'',mes=$('cHistFiltroMes')?.value||'';
