@@ -99,7 +99,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;bord
 <input id="cFiltroMes" type="month" onchange="renderConsumo()">
 </div>
 <div id="consumoResumo" class="grid" style="margin:12px 0"></div>
-<div style="overflow:auto"><table><thead><tr><th>PDV</th><th>Utilidade</th><th>Consumo real do intervalo</th><th>Meta diária</th><th>Variação</th><th>Status</th><th>Última leitura</th></tr></thead><tbody id="consumoBody"></tbody></table></div>
+<div style="overflow:auto"><table><thead><tr><th>PDV</th><th>Utilidade</th><th>Consumo real do intervalo</th><th>Acumulado no mês</th><th>Meta diária</th><th>Variação</th><th>Status</th><th>Última leitura</th></tr></thead><tbody id="consumoBody"></tbody></table></div>
 </div>
 <div class="card" id="consumoHistoricoCard">
 <h3>Histórico de leituras — Editar e excluir</h3>
@@ -651,8 +651,20 @@ function intervaloConsumo(atual){
  return {...atual,anterior,consumo_calculado:consumo,dias_intervalo:dias,media_diaria:consumo/dias};
 }
 
+function totaisConsumoMes(mes){
+ const totais=new Map();
+ [...consumoLeituras].filter(x=>String(x.data_leitura).slice(0,7)===mes).forEach(x=>{
+   const intervalo=intervaloConsumo(x);
+   if(!intervalo.anterior)return;
+   const k=x.restaurante_id+'|'+x.tipo;
+   totais.set(k,(totais.get(k)||0)+intervalo.consumo_calculado);
+ });
+ return totais;
+}
+
+function fmtConsumo(v){return Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:2})}
 function dadosConsumoMes(mes){
- const porChave=new Map();
+ const porChave=new Map(),totais=totaisConsumoMes(mes);
  [...consumoLeituras].filter(x=>String(x.data_leitura).slice(0,7)===mes).forEach(x=>{
    const k=x.restaurante_id+'|'+x.tipo,prev=porChave.get(k);
    if(!prev||String(x.data_leitura)>String(prev.data_leitura))porChave.set(k,x);
@@ -660,12 +672,10 @@ function dadosConsumoMes(mes){
  return [...porChave.values()].map(atual=>{
    const intervalo=intervaloConsumo(atual),meta=consumoMetas.find(m=>m.restaurante_id===atual.restaurante_id&&m.tipo===atual.tipo),rest=restaurantes.find(r=>r.id===atual.restaurante_id);
    const percentual=meta&&Number(meta.media_ideal)>0&&intervalo.media_diaria!==null?(intervalo.media_diaria/Number(meta.media_ideal)-1)*100:null;
-   return {...intervalo,rest,meta,consumo:intervalo.consumo_calculado,percentual,alerta:percentual!==null&&percentual>0};
+   const k=atual.restaurante_id+'|'+atual.tipo;
+   return {...intervalo,rest,meta,consumo:intervalo.consumo_calculado,consumo_mes:totais.get(k)||0,percentual,alerta:percentual!==null&&percentual>0};
  });
 }
-
-function fmtConsumo(v){return Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:2})}
-
 function calcularAlertasConsumo(){
  const latest=new Map();
  consumoLeituras.forEach(x=>{const k=x.restaurante_id+'|'+x.tipo,old=latest.get(k);if(!old||String(x.data_leitura)>String(old.data_leitura))latest.set(k,x)});
@@ -680,10 +690,12 @@ function renderConsumo(){
  if(!$('consumoBody'))return;
  const mes=consumoMes(),tipo=$('cFiltroTipo')?.value||'',rest=$('cFiltroRest')?.value||'';
  const rows=dadosConsumoMes(mes).filter(x=>(!tipo||x.tipo===tipo)&&(!rest||x.restaurante_id===rest));
- $('consumoBody').innerHTML=rows.map(x=>{const acima=x.alerta,unit=x.meta?.unidade||(x.tipo==='AGUA'?'m³':'kWh');return `<tr><td><b>${esc(x.rest?.codigo||'—')}</b> — ${esc(x.rest?.nome||'')}</td><td>${x.tipo==='AGUA'?'Água':'Energia elétrica'}</td><td>${x.media_diaria===null?'Aguardando 2ª leitura':fmtConsumo(x.consumo)+' '+esc(unit)}</td><td>${x.meta?fmtConsumo(x.meta.media_ideal)+' '+esc(unit)+'/dia':'Não configurada'}</td><td>${x.percentual===null?'—':(x.percentual>=0?'+':'')+x.percentual.toFixed(1).replace('.',',')+'%'}</td><td><span class="badge ${acima?'crit':'ok'}">${acima?'ACIMA DA META':'DENTRO DA META'}</span></td><td>${fmt(x.data_leitura)} (${x.dias_intervalo||0} dia(s))</td></tr>`}).join('')||'<tr><td colspan="7">Sem leituras para os filtros selecionados.</td></tr>';
+ $('consumoBody').innerHTML=rows.map(x=>{const acima=x.alerta,unit=x.meta?.unidade||(x.tipo==='AGUA'?'m³':'kWh');return `<tr><td><b>${esc(x.rest?.codigo||'—')}</b> — ${esc(x.rest?.nome||'')}</td><td>${x.tipo==='AGUA'?'Água':'Energia elétrica'}</td>
+<td>${x.media_diaria===null?'Aguardando 2ª leitura':fmtConsumo(x.consumo)+' '+esc(unit)}</td><td><b>${fmtConsumo(x.consumo_mes)} ${esc(unit)}</b></td><td>${x.meta?fmtConsumo(x.meta.media_ideal)+' '+esc(unit)+'/dia':'Não configurada'}</td><td>${x.percentual===null?'—':(x.percentual>=0?'+':'')+x.percentual.toFixed(1).replace('.',',')+'%'}</td><td><span class="badge ${acima?'crit':'ok'}">${acima?'ACIMA DA META':'DENTRO DA META'}</span></td><td>${fmt(x.data_leitura)} (${x.dias_intervalo||0} dia(s))</td></tr>`}).join('')||'<tr><td colspan="8">Sem leituras para os filtros selecionados.</td></tr>';
  const total=rows.reduce((n,x)=>n+x.consumo,0),alertas=rows.filter(x=>x.alerta).length;
- $('consumoResumo').innerHTML=`<div class="kpi">Consumo do último intervalo<b>${fmtConsumo(total)}</b></div><div class="kpi red">PDVs acima da meta<b>${alertas}</b></div><div class="kpi">Intervalos calculados<b>${rows.filter(x=>x.media_diaria!==null).length}</b></div>`;
-}
+ const totalAgua=rows.filter(x=>x.tipo==='AGUA').reduce((n,x)=>n+x.consumo_mes,0),totalEnergia=rows.filter(x=>x.tipo==='ENERGIA').reduce((n,x)=>n+x.consumo_mes,0);
+$('consumoResumo').innerHTML=`<div class="kpi">Consumo do último intervalo<b>${fmtConsumo(total)}</b></div><div class="kpi">Água acumulada no mês<b>${fmtConsumo(totalAgua)} m³</b></div><div class="kpi">Energia acumulada no mês<b>${fmtConsumo(totalEnergia)} kWh</b></div><div class="kpi red">PDVs acima da meta<b>${alertas}</b></div><div class="kpi">Intervalos calculados<b>${rows.filter(x=>x.media_diaria!==null).length}</b></div>`;
+
 function renderHistoricoConsumo(){
  const body=$('consumoHistoricoBody');if(!body)return;
  const rest=$('cHistFiltroRest')?.value||'',tipo=$('cHistFiltroTipo')?.value||'',mes=$('cHistFiltroMes')?.value||'';
