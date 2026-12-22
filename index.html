@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inventário Cahetel — V49</title>
+<title>Inventário Cahetel — V52</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>window.SUPABASE_URL="https://kbqymaubkjzqmbrqeoil.supabase.co";window.SUPABASE_ANON_KEY="sb_publishable_uzOyHANcdJm_tvfSDEnGAg_dR62Tou2";</script>
 <style>
@@ -26,25 +26,25 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;bord
 </style>
 </head>
 <body>
-<!-- V49: base limpa de peças/estoque; equipamentos, usuários, pirômetros e PDVs preservados -->
+<!-- V49 preservada com módulos adicionais em homologação -->
 <div id="loginView" class="login card">
-  <div class="brand"><div class="brand-mark">C</div><div><h1>Inventário Cahetel</h1><div class="muted">Gestão de itens, equipamentos e ferramentas</div></div></div>
-  <input id="email" type="email" placeholder="E-mail">
-  <input id="password" type="password" placeholder="Senha">
-  <button onclick="login()" style="background:#d91e18;color:#fff">Entrar</button>
-  <div id="loginMsg" class="msg hidden"></div>
+ <div class="brand"><div class="brand-mark">C</div><div><h1>Inventário Cahetel</h1><div class="muted">Gestão de itens, equipamentos e ferramentas</div></div></div>
+ <input id="email" type="email" placeholder="E-mail">
+ <input id="password" type="password" placeholder="Senha">
+ <button onclick="login()" style="background:#d91e18;color:#fff">Entrar</button>
+ <div id="loginMsg" class="msg hidden"></div>
 </div>
 
 <section id="appView" class="hidden">
 <header>
-  <div class="brand"><div class="brand-mark" style="width:45px;height:45px;font-size:22px">C</div><div><b style="font-size:21px">Inventário Cahetel</b><div id="userInfo" class="small muted"></div></div></div>
-  <button onclick="logout()" style="width:auto;background:#ffc72c;border-color:#e8b400">Sair</button>
+ <div class="brand"><div class="brand-mark" style="width:45px;height:45px;font-size:22px">C</div><div><b style="font-size:21px">Inventário Cahetel</b><div id="userInfo" class="small muted"></div></div></div>
+ <button onclick="logout()" style="width:auto;background:#ffc72c;border-color:#e8b400">Sair</button>
 </header>
 <main>
 <div class="nav">
-<button onclick="showPage('dashboard')">Dashboard</button><button onclick="showPage('estoque')">Estoque</button><button onclick="showPage('mov')">Movimentação</button><button onclick="showPage('historico')">Histórico</button>
+<button onclick="showPage('dashboard')">Dashboard</button><button onclick="showPage('estoque')">Estoque</button><button onclick="showPage('mov')">Movimentação</button><button onclick="showPage('historico')">Histórico</button><button onclick="showPage('consumo')">Sustentabilidade</button><button onclick="showPage('exaustao')">Limpeza de Exaustão</button>
 <span id="gestorNav" class="hidden"><button onclick="showPage('pecasCadastro')">Cadastro de Itens</button><button onclick="showPage('equipamentos')">Equipamentos</button><button onclick="showPage('ferramentas')">Ferramentas</button><button onclick="showPage('pirometros')">Pirômetros</button></span>
-<span id="adminNav" class="hidden"><button onclick="showPage('usuarios')">Usuários</button></span>
+<span id="adminNav" class="hidden"><button onclick="showPage('restaurantes')">Cadastro de PDVs</button><button onclick="showPage('usuarios')">Usuários</button></span>
 <span id="operacionalNav" class="hidden"><button onclick="showPage('pirometros')">Pirômetros</button></span>
 <button onclick="showPage('senha')">Alterar minha senha</button>
 </div>
@@ -63,7 +63,86 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;bord
 <div class="card"><h3>Itens em excesso</h3><div id="dashExcFull"></div></div>
 <div class="card"><h3>Pirômetros em alerta</h3><div id="dashPiroFull"></div></div>
 </div>
+<div class="card"><h3>🧹 Alertas de limpeza do sistema de exaustão</h3><div id="dashExaustaoAlertas"></div></div><div class="card"><h3>⚡ Alertas de consumo acima da média ideal</h3><div id="dashConsumoAlertas"></div><button id="btnSomConsumo" class="hidden" onclick="ativarSomConsumo()">Ativar alerta sonoro</button></div><div class="card"><h3>🕘 Histórico de ocorrências de consumo</h3><div class="small muted">Registro de início, atualizações e encerramento dos alertas de água e energia.</div><div id="dashConsumoHistorico" class="small muted">Aguardando atualização do monitor.</div></div></section>
+
+<section id="consumo" class="page hidden">
+<div class="card">
+<h2>Sustentabilidade — Água e Energia</h2>
+<p class="small muted">Lançamento de leituras por restaurante/PDV. O consumo é calculado pela diferença entre a leitura atual e a leitura anterior, multiplicada pelo fator informado.</p>
+<div id="consumoMsg" class="msg hidden"></div>
+<div class="grid">
+<div><label>Restaurante / PDV</label><select id="cRest"></select></div>
+<div><label>Tipo de consumo</label><select id="cTipo"><option value="AGUA">Água</option><option value="ENERGIA">Energia elétrica</option></select></div>
+<div><label>Data da leitura</label><input id="cData" type="date"></div>
+<div><label>Leitura do medidor</label><input id="cLeitura" type="number" min="0" step="0.001" placeholder="Ex.: 12345,67"></div>
+<div><label>Fator multiplicador</label><input id="cFator" type="number" min="0.001" step="0.001" value="1"></div>
+</div>
+<div class="small muted">O primeiro lançamento serve como leitura-base. A cada nova leitura, o sistema calcula imediatamente o consumo do intervalo e a média diária (consumo ÷ dias decorridos).</div>
+<button id="cSalvarLeitura" onclick="salvarLeituraConsumo()" style="background:#d91e18;color:#fff">Registrar leitura</button>
+</div>
+<div class="card" id="consumoMetaCard">
+<h3>Média diária ideal por PDV</h3>
+<div class="small muted">Somente o Administrador pode configurar ou alterar a média diária ideal de água e energia, por PDV.</div>
+<div class="grid">
+<div><label>Restaurante / PDV</label><select id="cMetaRest"></select></div>
+<div><label>Tipo de consumo</label><select id="cMetaTipo"><option value="AGUA">Água</option><option value="ENERGIA">Energia elétrica</option></select></div>
+<div><label>Média diária ideal</label><input id="cMetaValor" type="number" min="0.001" step="0.001" placeholder="Defina o limite diário"></div>
+<div><label>Unidade</label><input id="cMetaUnidade" value="m³" placeholder="m³ ou kWh"></div>
+</div>
+<button id="cSalvarMeta" onclick="salvarMetaConsumo()" style="background:#ffc72c;border-color:#e8b400">Salvar média diária ideal</button>
+<div id="cMetaMsg" class="msg hidden"></div>
+</div>
+<div class="card">
+<div class="filterbar">
+<select id="cFiltroRest" onchange="renderConsumo()"><option value="">Todos os PDVs</option></select>
+<select id="cFiltroTipo" onchange="renderConsumo()"><option value="">Água e energia</option><option value="AGUA">Água</option><option value="ENERGIA">Energia elétrica</option></select>
+<input id="cFiltroMes" type="month" onchange="renderConsumo()">
+</div>
+<div id="consumoResumo" class="grid" style="margin:12px 0"></div>
+<div style="overflow:auto"><table><thead><tr><th>PDV</th><th>Utilidade</th><th>Consumo real do intervalo</th><th>Acumulado no mês</th><th>Meta diária</th><th>Variação</th><th>Status</th><th>Última leitura</th></tr></thead><tbody id="consumoBody"></tbody></table></div>
+</div>
+<div class="card" id="consumoHistoricoCard">
+<h3>Histórico de leituras — Editar e excluir</h3>
+<p class="small muted">Administradores podem gerenciar todas as leituras. Gestores podem editar e excluir somente leituras dos PDVs vinculados ao seu usuário.</p>
+<div class="filterbar">
+<select id="cHistFiltroRest" onchange="renderHistoricoConsumo()"><option value="">Todos os PDVs permitidos</option></select>
+<select id="cHistFiltroTipo" onchange="renderHistoricoConsumo()"><option value="">Água e energia</option><option value="AGUA">Água</option><option value="ENERGIA">Energia elétrica</option></select>
+<input id="cHistFiltroMes" type="month" onchange="renderHistoricoConsumo()">
+</div>
+<div style="overflow:auto"><table><thead><tr><th>PDV</th><th>Utilidade</th><th>Data</th><th>Leitura</th><th>Consumo do dia</th><th>Fator</th><th>Responsável</th><th>Ações</th></tr></thead><tbody id="consumoHistoricoBody"></tbody></table></div>
+</div>
 </section>
+
+<section id="exaustao" class="page hidden">
+<div class="card" id="exaustaoCadastroCard">
+<h2>Controle de Execução do Sistema de Exaustão</h2>
+<p class="small muted">Registre a data de cada limpeza. O sistema calcula automaticamente o próximo vencimento e sinaliza atrasos no Dashboard.</p>
+<div id="exaustaoMsg" class="msg hidden"></div>
+<div class="grid">
+<div><label>Restaurante / PDV</label><select id="xRest"></select></div>
+<div><label>Serviço executado</label><select id="xTipo"><option value="DUTOS">Limpeza dos dutos de exaustão — trimestral</option><option value="EXAUSTOR">Limpeza do Exaustor — mensal</option><option value="LAVADOR">Limpeza do lavador de fumaça — mensal</option></select></div>
+<div><label>Data da limpeza</label><input id="xData" type="date"></div>
+</div>
+<button onclick="salvarLimpezaExaustao()" style="background:#d91e18;color:#fff">Registrar limpeza</button>
+</div>
+<div class="card">
+<h3>Controle de Execução — Datas</h3>
+<div class="small muted">Frequências fixas: dutos a cada 3 meses; exaustor e lavador de fumaça a cada 1 mês. Este controle considera somente restaurantes cadastrados como PDVs.</div>
+<div class="filterbar" style="margin:12px 0">
+<label for="xFiltroRest">Filtrar restaurante</label>
+<select id="xFiltroRest" onchange="renderExaustao()"><option value="">Todos os restaurantes</option></select>
+</div>
+<div style="overflow:auto"><table><thead><tr><th>Restaurante</th><th>Limpeza dos dutos de exaustão</th><th>Limpeza do Exaustor</th><th>Limpeza do lavador de fumaça</th></tr></thead><tbody id="exaustaoBody"></tbody></table></div>
+</div>
+<div class="card"><h3>Pesquisa de realização das preventivas</h3>
+<p class="small muted">Pesquise por restaurante, serviço, data ou responsável para localizar uma limpeza já registrada.</p>
+<div class="filterbar" style="margin:12px 0">
+<input id="xBuscaHistorico" type="search" placeholder="Pesquisar restaurante, serviço, data ou responsável..." oninput="renderHistoricoExaustao()">
+<select id="xFiltroTipoHistorico" onchange="renderHistoricoExaustao()"><option value="">Todos os serviços</option><option value="DUTOS">Dutos de exaustão</option><option value="EXAUSTOR">Exaustor</option><option value="LAVADOR">Lavador de fumaça</option></select>
+</div>
+<div style="overflow:auto"><table><thead><tr><th>Restaurante</th><th>Serviço</th><th>Data realizada</th><th>Próximo vencimento</th><th>Responsável</th><th>Ação</th></tr></thead><tbody id="exaustaoHistorico"></tbody></table></div></div>
+</section>
+
 
 <section id="estoque" class="page hidden"><div class="card"><h2>Estoque atual</h2>
 <div class="small muted" style="margin-bottom:10px">A base de peças foi reiniciada para a nova implantação. Cadastre os itens primeiro; depois o estoque será formado automaticamente pelas movimentações.</div>
@@ -112,6 +191,9 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;bord
 </div>
 <div class="small muted">O item deve estar vinculado a pelo menos um PDV. Administrador pode selecionar vários PDVs; Gestor pode administrar somente os PDVs liberados para ele.</div>
 <button id="pSalvar" onclick="salvarPeca()">Cadastrar item</button><button id="pCancelar" class="hidden" style="width:auto" onclick="limparPeca()">Cancelar edição</button><div id="pecaMsg" class="msg hidden"></div>
+<h3>Pesquisar item já cadastrado</h3>
+<div class="filterbar"><input id="pBusca" type="search" placeholder="Buscar por código, descrição ou equipamento..." oninput="renderPecas()"></div>
+<div class="small muted">A pesquisa filtra os itens disponíveis para o seu perfil. Selecione <b>Editar</b> na linha do item para carregar os dados no formulário e salvar as alterações.</div>
 <div style="overflow:auto"><table><thead><tr><th>Código</th><th>Descrição</th><th>Equipamento</th><th>Ideal</th><th>Criticidade</th><th>Unidade</th><th>PDVs</th><th>Ação</th></tr></thead><tbody id="pecasBody"></tbody></table></div>
 </div></section>
 
@@ -125,7 +207,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;bord
 <button id="eSalvar" onclick="salvarEquipamento()">Cadastrar equipamento</button><button id="eCancelar" class="hidden" style="width:auto" onclick="limparEquipamento()">Cancelar edição</button><div id="equipMsg" class="msg hidden"></div>
 <div style="overflow:auto"><table><thead><tr><th>Nº Série</th><th>Nome</th><th>Fabricante</th><th>Modelo</th><th>Patrimônio</th><th>PDV</th><th>Ação</th></tr></thead><tbody id="equipBody"></tbody></table></div></div></section>
 
-<section id="restaurantes" class="page hidden"><div class="card"><h2>Cadastro de Pontos de Venda</h2><div class="grid"><input id="rCodigo" placeholder="Código"><input id="rNome" placeholder="Nome"><input id="rCidade" placeholder="Cidade"><input id="rUf" maxlength="2" placeholder="UF"></div><button onclick="salvarRestaurante()">Cadastrar PDV</button><div id="restMsg" class="msg hidden"></div><div style="overflow:auto"><table><thead><tr><th>Código</th><th>Nome</th><th>Cidade</th><th>UF</th><th>Ação</th></tr></thead><tbody id="restBody"></tbody></table></div></div></section>
+<section id="restaurantes" class="page hidden"><div class="card"><h2>Cadastro de Novos PDVs</h2><p class="small muted">Informe somente o nome do PDV. O identificador interno será gerado automaticamente pelo sistema.</p><input id="rNome" placeholder="Nome do PDV" maxlength="120"><button id="rSalvar" onclick="salvarRestaurante()" style="background:#d91e18;color:#fff">Cadastrar PDV</button><button id="rCancelar" class="hidden" style="width:auto" onclick="limparRestaurante()">Cancelar edição</button><div id="restMsg" class="msg hidden"></div><h3>PDVs cadastrados</h3><div class="filterbar"><input id="rBusca" type="search" placeholder="Pesquisar PDV pelo nome..." oninput="renderRestaurantes()"><select id="rStatus" onchange="renderRestaurantes()"><option value="ativos">PDVs ativos</option><option value="todos">Todos os PDVs</option><option value="inativos">PDVs inativos</option></select></div><div style="overflow:auto"><table><thead><tr><th>Nome do PDV</th><th>Status</th><th>Ações</th></tr></thead><tbody id="restBody"></tbody></table></div></div></section>
 
 <section id="ferramentas" class="page hidden"><div class="card"><h2>Controle de Ferramentas</h2><div id="ferrGestorInfo" class="msg okmsg hidden">Como Gestor, você pode somente pesquisar e visualizar as ferramentas cadastradas nos PDVs liberados para o seu usuário. Não é permitido cadastrar, editar, devolver ou excluir ferramentas.</div><div id="ferrCadastroArea"><div class="small muted">Colaborador é opcional. Sem colaborador, a ferramenta fica <b>Disponível</b>.</div>
 <div class="grid"><select id="fColaborador" onchange="ajustaFerramenta()"></select><select id="fRest" onchange="carregarColaboradores()"></select><input id="fData" type="date"><input id="fMarca" placeholder="Marca"><input id="fDesc" placeholder="Descrição"><input id="fQtd" type="number" min="0.01" step="0.01" placeholder="Quantidade"></div>
@@ -177,8 +259,12 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;bord
 <script>
 const cfg={SUPABASE_URL:window.SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY:window.SUPABASE_ANON_KEY};
 const sb=supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
-let usuario=null,perfil=null,restaurantes=[],pecas=[],pecasRest=[],usuarios=[],movs=[],estoque=[],equipamentos=[],pirometros=[],dashboardPiroResumo=null,ferramentas=[],usuarioRestaurantes=[];
-let pecaEdit=null,equipEdit=null,ferrEdit=null,piroEdit=null,usuarioEdit=null;
+let usuario=null,perfil=null,restaurantes=[],pecas=[],pecasRest=[],usuarios=[],movs=[],estoque=[],equipamentos=[],pirometros=[],dashboardPiroResumo=null,ferramentas=[],usuarioRestaurantes=[],consumoLeituras=[],consumoMetas=[],limpezasExaustao=[];
+let leituraConsumoEmEdicao=null,consumoAudio=null;
+const pdvsPermitidosExaustao=new Set(['ASP','CMA','MGB','MGA','DMA','MCS','DMN','MAV','LDA','LGP','BLO','ROY','DLN','LNT','TESTE-ALERTA']);
+const frequenciasExaustao={DUTOS:3,EXAUSTOR:1,LAVADOR:1};
+const nomesExaustao={DUTOS:'Limpeza dos dutos de exaustão',EXAUSTOR:'Limpeza do Exaustor',LAVADOR:'Limpeza do lavador de fumaça'};
+let pecaEdit=null,equipEdit=null,ferrEdit=null,piroEdit=null,usuarioEdit=null,restauranteEdit=null;
 let vinculosUsuarioSelecionados=new Set();
 
 const $=id=>document.getElementById(id);
@@ -191,10 +277,10 @@ function temMeuRest(id){return isAdmin()||meusRestIds().includes(id)}
 
 async function login(){const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)return msg('loginMsg',error.message);await iniciar(data.user)}
 async function logout(){await sb.auth.signOut();location.reload()}
-async function iniciar(u){usuario=u;const {data:p}=await sb.from('usuarios').select('id,nome,email,perfil,restaurante_id,ativo').eq('id',u.id).maybeSingle();if(!p||!p.ativo){await sb.auth.signOut();return msg('loginMsg','Usuário sem permissão ou inativo.')}perfil=p.perfil;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('userInfo').textContent=`${p.nome} • ${p.perfil}`;$('gestorNav').classList.toggle('hidden',!isGestor());$('adminNav').classList.toggle('hidden',!isAdmin());$('operacionalNav').classList.toggle('hidden',perfil!=='Operacional');await carregar();showPage('dashboard')}
+async function iniciar(u){usuario=u;const {data:p}=await sb.from('usuarios').select('id,nome,email,perfil,restaurante_id,ativo').eq('id',u.id).maybeSingle();if(!p||!p.ativo){await sb.auth.signOut();return msg('loginMsg','Usuário sem permissão ou inativo.')}perfil=p.perfil;$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('userInfo').textContent=`${p.nome} • ${p.perfil}`;$('gestorNav').classList.toggle('hidden',!isGestor());$('adminNav').classList.toggle('hidden',!isAdmin());$('operacionalNav').classList.toggle('hidden',perfil!=='Operacional');await carregar();showPage('dashboard');iniciarMonitorConsumo()}
 
 async function carregar(){
-const [r,p,u,m,e,eq,pi,fe,pr,ur,dp]=await Promise.all([
+const [r,p,u,m,e,eq,pi,fe,pr,ur,cl,cm,xe,dp]=await Promise.all([
 sb.from('restaurantes').select('*').order('codigo'),
 sb.from('pecas').select('*').order('codigo'),
 sb.from('usuarios').select('id,nome,email,perfil,restaurante_id,ativo').order('nome'),
@@ -205,14 +291,17 @@ sb.from('pirometros_alertas').select('*').order('data_vencimento'),
 sb.from('ferramentas').select('*,colaborador:usuarios!ferramentas_colaborador_id_fkey(nome,email),restaurante:restaurantes!ferramentas_restaurante_id_fkey(codigo,nome)').order('created_at',{ascending:false}),
 sb.from('pecas_restaurantes').select('*'),
 isAdmin()?sb.from('usuario_restaurantes').select('*'):sb.from('usuario_restaurantes').select('*').eq('usuario_id',usuario?.id),
+sb.from('consumo_leituras').select('*,restaurante:restaurantes!consumo_leituras_restaurante_id_fkey(codigo,nome)').order('data_leitura'),
+sb.from('consumo_metas').select('*,restaurante:restaurantes!consumo_metas_restaurante_id_fkey(codigo,nome)'),
+sb.from('limpezas_exaustao').select('*,restaurante:restaurantes!limpezas_exaustao_restaurante_id_fkey(codigo,nome),responsavel:usuarios!limpezas_exaustao_responsavel_id_fkey(nome)').order('data_limpeza',{ascending:false}),
 sb.rpc('dashboard_pirometros_resumo')
 ]);
-restaurantes=r.data||[];pecas=p.data||[];usuarios=u.data||[];movs=m.data||[];estoque=e.data||[];equipamentos=eq.data||[];pirometros=pi.data||[];if(pi.error)console.error('Falha ao consultar pirometros_alertas (verifique política SELECT/RLS):',pi.error);ferramentas=fe.data||[];pecasRest=pr.data||[];usuarioRestaurantes=ur.data||[];dashboardPiroResumo=dp.error?null:dp.data;
-const errs=[r,p,u,m,e,eq,pi,fe,pr,ur,dp].filter(x=>x.error);if(errs.length)console.error(errs);
-if(errs.length)console.error(errs);
+restaurantes=r.data||[];pecas=p.data||[];usuarios=u.data||[];movs=m.data||[];estoque=e.data||[];equipamentos=eq.data||[];pirometros=pi.data||[];ferramentas=fe.data||[];pecasRest=pr.data||[];usuarioRestaurantes=ur.data||[];consumoLeituras=cl.data||[];consumoMetas=cm.data||[];limpezasExaustao=xe.data||[];dashboardPiroResumo=dp.error?null:dp.data;
+const errs=[r,p,u,m,e,eq,pi,fe,pr,ur,cl,cm,xe,dp].filter(x=>x.error);if(errs.length)console.error(errs);
+const piDiag=$('piDiagnostico');if(piDiag){const pe=pi.error;piDiag.classList.toggle('hidden',!pe);piDiag.textContent=pe?`Falha ao carregar pirômetros: ${pe.message}. Código: ${pe.code||'não informado'}. A interface está liberada, mas o banco não autorizou ou não concluiu a consulta.`:'';}
 $('kPecas').textContent=pecas.filter(x=>x.ativo!==false).length;$('kRest').textContent=restaurantes.filter(x=>x.ativo!==false).length;$('kMov').textContent=m.count??movs.length;
 $('kCrit').textContent=estoque.filter(x=>x.status==='CRÍTICO').length;$('kExcesso').textContent=estoque.filter(x=>x.status==='EXCESSO').length;$('kPiroOk').textContent=dashboardPiroResumo?Number(dashboardPiroResumo.ok||0):'—';$('kPiroVencido').textContent=dashboardPiroResumo?Number(dashboardPiroResumo.vencido||0):'—';
-fillRest();fillMovement();$('equipFiltroRest').innerHTML='<option value="">Todos os restaurantes</option>'+restaurantes.filter(x=>x.ativo!==false&&(isAdmin()||temMeuRest(x.id))).map(x=>`<option value="${x.id}">${esc(x.codigo)} - ${esc(x.nome)}</option>`).join('');renderAll();atualizarResumoVinculos();
+fillRest();fillMovement();fillConsumoRest();$('equipFiltroRest').innerHTML='<option value="">Todos os restaurantes</option>'+restaurantes.filter(x=>x.ativo!==false&&(isAdmin()||temMeuRest(x.id))).map(x=>`<option value="${x.id}">${esc(x.codigo)} - ${esc(x.nome)}</option>`).join('');renderAll();atualizarResumoVinculos();renderConsumo();renderHistoricoConsumo();
 }
 function fillRest(){
 const active=restaurantes.filter(x=>x.ativo!==false);
@@ -252,7 +341,7 @@ const renderers=[
   ['Restaurantes',renderRestaurantes],
   ['Ferramentas',renderFerramentas],
   ['Pirômetros',renderPirometros],
-  ['Usuários',renderUsuarios]
+  ['Usuários',renderUsuarios],['Consumo',renderConsumo],['Histórico de consumo',renderHistoricoConsumo],['Exaustão',renderExaustao]
 ];
 for(const [nome,fn] of renderers){
   try{fn()}catch(err){console.error('Falha ao renderizar '+nome+':',err)}
@@ -334,7 +423,7 @@ $('dashPiro').innerHTML=!dashboardPiroResumo?'<li>Não foi possível carregar os
 $('dashCritFull').innerHTML=crit.slice(0,20).map(x=>`<span class="badge crit">${esc(x.restaurante)} — ${esc(x.codigo_peca)}: ${x.estoque_atual}/${x.quantidade_ideal}</span> `).join('')||'✓';
 $('dashExcFull').innerHTML=exc.slice(0,20).map(x=>`<span class="badge att">${esc(x.restaurante)} — ${esc(x.codigo_peca)}: ${x.estoque_atual}/${x.quantidade_ideal}</span> `).join('')||'✓';
 $('dashPiroFull').innerHTML=!dashboardPiroResumo?'Não foi possível carregar os alertas globais de pirômetros.':pa.map(x=>`<div><span class="badge ${x.status==='VENCIDO'?'crit':'att'}">${esc(x.status||'ALERTA')}</span> ${esc(x.localizacao_codigo||'PDV não informado')} — série ${esc(x.numero_serie||'não informada')} — vence ${fmt(x.data_vencimento)}</div>`).join('')||(piroNoDetails?`Há ${piroAlertCount} pirômetro(s) em alerta/vencido(s), mas a lista detalhada não foi retornada. Abra o Console (F12) para identificar a falha de renderização ou consulte a função dashboard_pirometros_resumo no Supabase.`:'✓ Nenhum alerta.');
-}
+try{renderAlertasExaustao()}catch(e){console.error(e)}try{const al=calcularAlertasConsumo(),el=$('dashConsumoAlertas');if(el)el.innerHTML=al.length?al.map(a=>'<div><b>'+esc(a.codigo)+' — '+esc(a.nome)+'</b> · '+esc(a.tipoLabel)+': '+a.consumoFmt+' / '+a.metaFmt+' · '+a.percentual.toFixed(1)+'% acima</div>').join(''):'✓ Nenhum restaurante acima da média ideal.';const som=$('btnSomConsumo');if(som)som.classList.toggle('hidden',!isAdmin())}catch(e){console.error(e)}}
 function fmt(v){if(!v)return'—';const [y,m,d]=String(v).slice(0,10).split('-');return`${d}/${m}/${y}`}
 
 function ajustaMov(){const t=$('tipo').value;$('origem').style.display=t==='Ajuste'?'block':'block';$('destino').style.display=t==='Ajuste'?'none':'block';ajustaTipoItemMov()}
@@ -375,7 +464,15 @@ if(isAdmin()){const d=await sb.from('pecas_restaurantes').delete().eq('peca_id',
 else {const permitidos=new Set(meusRestIds()),selPermitidos=sel.filter(x=>permitidos.has(x));for(const rid of permitidos){const d=await sb.from('pecas_restaurantes').delete().eq('peca_id',id).eq('restaurante_id',rid);if(d.error)return msg('pecaMsg','Erro na associação: '+d.error.message)}if(selPermitidos.length){const a=await sb.from('pecas_restaurantes').insert(selPermitidos.map(restaurante_id=>({peca_id:id,restaurante_id,ativo:true})));if(a.error)return msg('pecaMsg','Erro nas associações: '+a.error.message)}}
 msg('pecaMsg',pecaEdit?'Item atualizado com sucesso.':'Item cadastrado com sucesso.',true);limparPeca();await carregar()}
 function limparPeca(){pecaEdit=null;$('pCodigo').value='';$('pDescricao').value='';$('pEquipamento').value='';$('pIdeal').value='';$('pCriticidade').value='';$('pUnidade').value='UN';vinculosPecaSelecionados=new Set();atualizarResumoVinculos();$('pCancelar').classList.add('hidden');$('pSalvar').textContent='Cadastrar item'}
-function renderPecas(){if(!isGestor())return;const mr=meuRest(),lista=pecas.filter(p=>p.ativo!==false&&(isAdmin()||pecasRest.some(a=>a.peca_id===p.id&&a.restaurante_id===mr&&a.ativo!==false)));$('pecasBody').innerHTML=lista.map(p=>{const pdvs=pecasRest.filter(a=>a.peca_id===p.id&&a.ativo!==false).map(a=>restaurantes.find(r=>r.id===a.restaurante_id)?.codigo).filter(Boolean).join(', ');return`<tr><td>${esc(p.codigo)}</td><td>${esc(p.descricao)}</td><td>${esc(p.equipamento||'—')}</td><td>${p.quantidade_ideal}</td><td>${esc(p.criticidade||'—')}</td><td>${esc(p.unidade||'UN')}</td><td>${esc(pdvs||'Sem PDV')}</td><td class="actions"><button onclick="editarPeca('${p.id}')">Editar</button><button onclick="desativarPeca('${p.id}')">Desativar</button></td></tr>`}).join('')||'<tr><td colspan="8"><b>Nenhum item cadastrado.</b> A base está limpa para a nova implantação.</td></tr>'}
+function renderPecas(){
+if(!isGestor())return;
+const q=($('pBusca')?.value||'').trim().toLocaleLowerCase('pt-BR');
+const lista=pecas.filter(p=>p.ativo!==false&&(isAdmin()||pecasRest.some(a=>a.peca_id===p.id&&temMeuRest(a.restaurante_id)&&a.ativo!==false))&&(!q||(`${p.codigo||''} ${p.descricao||''} ${p.equipamento||''} ${p.criticidade||''}`).toLocaleLowerCase('pt-BR').includes(q)));
+$('pecasBody').innerHTML=lista.map(p=>{
+const pdvs=pecasRest.filter(a=>a.peca_id===p.id&&a.ativo!==false).map(a=>restaurantes.find(r=>r.id===a.restaurante_id)?.codigo).filter(Boolean).join(', ');
+return`<tr><td>${esc(p.codigo)}</td><td>${esc(p.descricao)}</td><td>${esc(p.equipamento||'—')}</td><td>${p.quantidade_ideal}</td><td>${esc(p.criticidade||'—')}</td><td>${esc(p.unidade||'UN')}</td><td>${esc(pdvs||'Sem PDV')}</td><td class="actions"><button onclick="editarPeca('${p.id}')">Editar</button><button onclick="desativarPeca('${p.id}')">Desativar</button></td></tr>`
+}).join('')||'<tr><td colspan="8">Nenhum item encontrado para a pesquisa ou para os PDVs permitidos.</td></tr>';
+}
 function editarPeca(id){const p=pecas.find(x=>x.id===id);if(!p)return;const mr=meuRest();if(!isAdmin()&&!pecasRest.some(a=>a.peca_id===id&&a.restaurante_id===mr&&a.ativo!==false))return msg('pecaMsg','Acesso restrito ao restaurante vinculado.');pecaEdit=id;$('pCodigo').value=p.codigo||'';$('pDescricao').value=p.descricao||'';$('pEquipamento').value=p.equipamento||'';$('pIdeal').value=p.quantidade_ideal??0;$('pCriticidade').value=p.criticidade||'';$('pUnidade').value=p.unidade||'UN';vinculosPecaSelecionados=new Set(pecasRest.filter(a=>a.peca_id===id&&a.ativo!==false).map(a=>a.restaurante_id));atualizarResumoVinculos();$('pCancelar').classList.remove('hidden');$('pSalvar').textContent='Salvar alterações';showPage('pecasCadastro')}
 async function desativarPeca(id){if(!confirm('Desativar este item? O histórico será preservado.'))return;const{error}=await sb.from('pecas').update({ativo:false}).eq('id',id);if(error)return msg('pecaMsg','Erro: '+error.message);await carregar()}
 
@@ -386,9 +483,12 @@ function renderEquipamentos(){if(!isGestor())return;const q=($('equipBusca')?.va
 function editarEquipamento(id){const x=equipamentos.find(a=>a.id===id);if(!x)return;if(!isAdmin()&&!temMeuRest(x.restaurante_id))return alert('Acesso restrito.');equipEdit=id;$('eSerie').value=x.numero_serie||'';$('eNome').value=x.nome||'';$('eFabricante').value=x.fabricante||'';$('eModelo').value=x.modelo||'';$('ePatrimonio').value=x.patrimonio||'';$('eRest').value=x.restaurante_id||'';$('eCancelar').classList.remove('hidden');$('eSalvar').textContent='Salvar alterações';showPage('equipamentos')}
 async function desativarEquipamento(id){if(!confirm('Desativar equipamento?'))return;const{error}=await sb.from('equipamentos').update({ativo:false}).eq('id',id);if(error)return msg('equipMsg','Erro: '+error.message);await carregar()}
 
-async function salvarRestaurante(){if(!isGestor())return;const codigo=$('rCodigo').value.trim().toUpperCase(),nome=$('rNome').value.trim(),cidade=$('rCidade').value.trim(),uf=$('rUf').value.trim().toUpperCase();if(!codigo||!nome||uf.length!==2)return msg('restMsg','Código, nome e UF são obrigatórios.');const{error}=await sb.from('restaurantes').insert({codigo,nome,cidade,uf,ativo:true});if(error)return msg('restMsg','Erro: '+error.message);msg('restMsg','PDV cadastrado com sucesso.',true);await carregar()}
-function renderRestaurantes(){if(!isGestor())return;$('restBody').innerHTML=restaurantes.filter(x=>x.ativo!==false&&(isAdmin()||temMeuRest(x.id))).map(x=>`<tr><td>${esc(x.codigo)}</td><td>${esc(x.nome)}</td><td>${esc(x.cidade||'—')}</td><td>${esc(x.uf||'—')}</td><td><button onclick="desativarRestaurante('${x.id}')">Desativar</button></td></tr>`).join('')}
-async function desativarRestaurante(id){if(!confirm('Desativar PDV?'))return;const{error}=await sb.from('restaurantes').update({ativo:false}).eq('id',id);if(error)return msg('restMsg','Erro: '+error.message);await carregar()}
+function gerarCodigoInternoPDV(nome){const base=nome.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'').slice(0,10)||'PDV';let codigo=base,n=2;while(restaurantes.some(r=>String(r.codigo||'').toUpperCase()===codigo.toUpperCase())){codigo=(base.slice(0,Math.max(1,10-String(n).length-1))+'-'+n);n++}return codigo}
+async function salvarRestaurante(){if(!isAdmin())return msg('restMsg','Somente o Administrador pode cadastrar ou editar PDVs.');const nome=$('rNome').value.trim();if(!nome)return msg('restMsg','Informe o nome do PDV.');if(restaurantes.some(r=>r.id!==restauranteEdit&&String(r.nome||'').trim().toLocaleLowerCase('pt-BR')===nome.toLocaleLowerCase('pt-BR')))return msg('restMsg','Já existe um PDV com esse nome.');let q;if(restauranteEdit){q=await sb.from('restaurantes').update({nome}).eq('id',restauranteEdit)}else{const codigo=gerarCodigoInternoPDV(nome);q=await sb.from('restaurantes').insert({codigo,nome,cidade:'',uf:'',ativo:true})}if(q.error)return msg('restMsg','Erro: '+q.error.message);msg('restMsg',restauranteEdit?'Nome do PDV atualizado com sucesso.':'PDV cadastrado com sucesso.',true);limparRestaurante();await carregar();renderRestaurantes()}
+function limparRestaurante(){restauranteEdit=null;$('rNome').value='';$('rCancelar').classList.add('hidden');$('rSalvar').textContent='Cadastrar PDV'}
+function editarRestaurante(id){if(!isAdmin())return;const r=restaurantes.find(x=>x.id===id);if(!r)return;restauranteEdit=id;$('rNome').value=r.nome||'';$('rCancelar').classList.remove('hidden');$('rSalvar').textContent='Salvar alteração';$('rNome').focus()}
+function renderRestaurantes(){if(!isAdmin())return;const busca=($('rBusca')?.value||'').trim().toLocaleLowerCase('pt-BR'),status=$('rStatus')?.value||'ativos';const lista=restaurantes.filter(r=>(status==='todos'||(status==='ativos'?r.ativo!==false:r.ativo===false))&&(!busca||String(r.nome||'').toLocaleLowerCase('pt-BR').includes(busca)));$('restBody').innerHTML=lista.map(r=>`<tr><td>${esc(r.nome)}</td><td><span class="badge ${r.ativo!==false?'ok':'att'}">${r.ativo!==false?'ATIVO':'INATIVO'}</span></td><td class="actions"><button onclick="editarRestaurante('${r.id}')">Editar nome</button><button onclick="alternarStatusRestaurante('${r.id}',${r.ativo!==false?'false':'true'})">${r.ativo!==false?'Desativar':'Reativar'}</button></td></tr>`).join('')||'<tr><td colspan="3">Nenhum PDV encontrado.</td></tr>'}
+async function alternarStatusRestaurante(id,ativar){if(!isAdmin())return msg('restMsg','Somente o Administrador pode alterar o status dos PDVs.');const acao=ativar?'reativar':'desativar';if(!confirm('Confirma '+acao+' este PDV?'))return;const{error}=await sb.from('restaurantes').update({ativo:ativar}).eq('id',id);if(error)return msg('restMsg','Erro: '+error.message);msg('restMsg','PDV '+(ativar?'reativado':'desativado')+' com sucesso.',true);await carregar();renderRestaurantes()}
 
 function carregarColaboradores(){const s=$('fColaborador'),rid=$('fRest').value;const list=usuarios.filter(u=>u.ativo!==false&&(!rid||u.restaurante_id===rid));const old=s.value;s.innerHTML='<option value="">Sem colaborador — Disponível</option>'+list.map(u=>`<option value="${u.id}">${esc(u.nome||u.email)}</option>`).join('');if(list.some(u=>u.id===old))s.value=old}
 function ajustaFerramenta(){const u=usuarios.find(x=>x.id===$('fColaborador').value);if(u?.restaurante_id)$('fRest').value=u.restaurante_id}
@@ -537,7 +637,318 @@ async function desativarUsuario(id){if(!confirm('Desativar usuário?'))return;co
 
 async function alterarSenha(){const atual=$('senhaAtual').value,nova=$('senhaNova').value,conf=$('senhaConf').value;if(!atual||!nova||nova.length<6||nova!==conf)return msg('senhaMsg','Preencha corretamente a senha atual, nova senha e confirmação.');const{data,error}=await sb.functions.invoke('alterar-senha-v2',{body:{senha_atual:atual,nova_senha:nova}});if(error)return msg('senhaMsg','Erro: '+error.message);if(data?.error)return msg('senhaMsg','Erro: '+data.error);msg('senhaMsg','Senha alterada com sucesso.',true);$('senhaAtual').value='';$('senhaNova').value='';$('senhaConf').value=''}
 
-function showPage(id){if(['pecasCadastro','equipamentos','restaurantes','ferramentas','usuarios'].includes(id)&&!isGestor())return;if(id==='pirometros'&&!isGestor()&&perfil!=='Operacional')return;document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');if(id==='pecasCadastro'){prepararPecaRest();renderPecas()}if(id==='estoque'){renderEstoque()}if(id==='ferramentas')carregarColaboradores();if(id==='usuarios')renderUsuarios()}
+function fillConsumoRest(){
+ const ativos=restaurantes.filter(r=>r.ativo!==false).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo)));
+ const opts=ativos.map(r=>`<option value="${r.id}">${esc(r.codigo)} — ${esc(r.nome)}</option>`).join('');
+ ['cRest','cMetaRest'].forEach(id=>{const el=$(id);if(el)el.innerHTML=opts});
+ const f=$('cFiltroRest');if(f)f.innerHTML='<option value="">Todos os PDVs</option>'+opts;
+ const hf=$('cHistFiltroRest');if(hf)hf.innerHTML='<option value="">Todos os PDVs permitidos</option>'+ativos.filter(r=>isAdmin()||temMeuRest(r.id)).map(r=>`<option value="${r.id}">${esc(r.codigo)} — ${esc(r.nome)}</option>`).join('');
+ if($('cData')&&!$('cData').value)$('cData').value=new Date().toISOString().slice(0,10);
+ if($('cFiltroMes')&&!$('cFiltroMes').value)$('cFiltroMes').value=new Date().toISOString().slice(0,7);
+ if(!isAdmin()){
+   const permitidos=new Set(meusRestIds());
+   if($('cRest'))$('cRest').innerHTML=ativos.filter(r=>permitidos.has(r.id)).map(r=>`<option value="${r.id}">${esc(r.codigo)} — ${esc(r.nome)}</option>`).join('');
+ }
+ $('consumoMetaCard')?.classList.toggle('hidden',!isAdmin());
+ $('cSalvarLeitura')?.classList.toggle('hidden',!isGestor());
+ $('consumoHistoricoCard')?.classList.toggle('hidden',!isGestor());
+}
+
+function consumoMes(){return $('cFiltroMes')?.value||new Date().toISOString().slice(0,7)}
+
+function intervaloConsumo(atual){
+ const anteriores=consumoLeituras.filter(x=>x.restaurante_id===atual.restaurante_id&&x.tipo===atual.tipo&&String(x.data_leitura)<String(atual.data_leitura)).sort((a,b)=>String(b.data_leitura).localeCompare(String(a.data_leitura)));
+ const anterior=anteriores[0]||null;
+ if(!anterior)return {...atual,anterior:null,consumo_calculado:0,dias_intervalo:0,media_diaria:null};
+ const dias=Math.max(1,Math.round((new Date(atual.data_leitura+'T12:00:00')-new Date(anterior.data_leitura+'T12:00:00'))/86400000));
+ const consumo=Math.max(0,(Number(atual.leitura)-Number(anterior.leitura))*Number(atual.fator_multiplicador||1));
+ return {...atual,anterior,consumo_calculado:consumo,dias_intervalo:dias,media_diaria:consumo/dias};
+}
+
+function totaisConsumoMes(mes){
+ const totais=new Map();
+ [...consumoLeituras].filter(x=>String(x.data_leitura).slice(0,7)===mes).forEach(x=>{
+   const intervalo=intervaloConsumo(x);
+   if(!intervalo.anterior)return;
+   const k=x.restaurante_id+'|'+x.tipo;
+   totais.set(k,(totais.get(k)||0)+intervalo.consumo_calculado);
+ });
+ return totais;
+}
+
+function fmtConsumo(v){return Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:2})}
+function dadosConsumoMes(mes){
+ const porChave=new Map(),totais=totaisConsumoMes(mes);
+ [...consumoLeituras].filter(x=>String(x.data_leitura).slice(0,7)===mes).forEach(x=>{
+   const k=x.restaurante_id+'|'+x.tipo,prev=porChave.get(k);
+   if(!prev||String(x.data_leitura)>String(prev.data_leitura))porChave.set(k,x);
+ });
+ return [...porChave.values()].map(atual=>{
+   const intervalo=intervaloConsumo(atual),meta=consumoMetas.find(m=>m.restaurante_id===atual.restaurante_id&&m.tipo===atual.tipo),rest=restaurantes.find(r=>r.id===atual.restaurante_id);
+   const percentual=meta&&Number(meta.media_ideal)>0&&intervalo.media_diaria!==null?(intervalo.media_diaria/Number(meta.media_ideal)-1)*100:null;
+   const k=atual.restaurante_id+'|'+atual.tipo;
+   return {...intervalo,rest,meta,consumo:intervalo.consumo_calculado,consumo_mes:totais.get(k)||0,percentual,alerta:percentual!==null&&percentual>0};
+ });
+}
+function calcularAlertasConsumo(){
+ const latest=new Map();
+ consumoLeituras.forEach(x=>{const k=x.restaurante_id+'|'+x.tipo,old=latest.get(k);if(!old||String(x.data_leitura)>String(old.data_leitura))latest.set(k,x)});
+ return [...latest.values()].map(atual=>{
+   const z=intervaloConsumo(atual),meta=consumoMetas.find(m=>m.restaurante_id===atual.restaurante_id&&m.tipo===atual.tipo),rest=restaurantes.find(r=>r.id===atual.restaurante_id);
+   const percentual=meta&&Number(meta.media_ideal)>0&&z.media_diaria!==null?(z.media_diaria/Number(meta.media_ideal)-1)*100:null;
+   return {...z,meta,rest,percentual,alerta:percentual!==null&&percentual>0};
+ }).filter(x=>x.alerta).map(x=>({...x,codigo:x.rest?.codigo||'PDV',nome:x.rest?.nome||'',tipoLabel:x.tipo==='AGUA'?'Água':'Energia',consumoFmt:fmtConsumo(x.media_diaria),metaFmt:fmtConsumo(x.meta.media_ideal),percentual:x.percentual}));
+}
+
+function renderConsumo(){
+ if(!$('consumoBody'))return;
+ const mes=consumoMes(),tipo=$('cFiltroTipo')?.value||'',rest=$('cFiltroRest')?.value||'';
+ const rows=dadosConsumoMes(mes).filter(x=>(!tipo||x.tipo===tipo)&&(!rest||x.restaurante_id===rest));
+ $('consumoBody').innerHTML=rows.map(x=>{const acima=x.alerta,unit=x.meta?.unidade||(x.tipo==='AGUA'?'m³':'kWh');return `<tr><td><b>${esc(x.rest?.codigo||'—')}</b> — ${esc(x.rest?.nome||'')}</td><td>${x.tipo==='AGUA'?'Água':'Energia elétrica'}</td>
+<td>${x.media_diaria===null?'Aguardando 2ª leitura':fmtConsumo(x.consumo)+' '+esc(unit)}</td><td><b>${fmtConsumo(x.consumo_mes)} ${esc(unit)}</b></td><td>${x.meta?fmtConsumo(x.meta.media_ideal)+' '+esc(unit)+'/dia':'Não configurada'}</td><td>${x.percentual===null?'—':(x.percentual>=0?'+':'')+x.percentual.toFixed(1).replace('.',',')+'%'}</td><td><span class="badge ${acima?'crit':'ok'}">${acima?'ACIMA DA META':'DENTRO DA META'}</span></td><td>${fmt(x.data_leitura)} (${x.dias_intervalo||0} dia(s))</td></tr>`}).join('')||'<tr><td colspan="8">Sem leituras para os filtros selecionados.</td></tr>';
+ const total=rows.reduce((n,x)=>n+x.consumo,0),alertas=rows.filter(x=>x.alerta).length;
+ const totalAgua=rows.filter(x=>x.tipo==='AGUA').reduce((n,x)=>n+x.consumo_mes,0),totalEnergia=rows.filter(x=>x.tipo==='ENERGIA').reduce((n,x)=>n+x.consumo_mes,0);
+$('consumoResumo').innerHTML=`<div class="kpi">Consumo do último intervalo<b>${fmtConsumo(total)}</b></div><div class="kpi">Água acumulada no mês<b>${fmtConsumo(totalAgua)} m³</b></div><div class="kpi">Energia acumulada no mês<b>${fmtConsumo(totalEnergia)} kWh</b></div><div class="kpi red">PDVs acima da meta<b>${alertas}</b></div><div class="kpi">Intervalos calculados<b>${rows.filter(x=>x.media_diaria!==null).length}</b></div>`;
+
+}
+function renderHistoricoConsumo(){
+ const body=$('consumoHistoricoBody');if(!body)return;
+ const rest=$('cHistFiltroRest')?.value||'',tipo=$('cHistFiltroTipo')?.value||'',mes=$('cHistFiltroMes')?.value||'';
+ const podeGerenciar=isGestor();
+ const rows=[...consumoLeituras].filter(x=>(isAdmin()||temMeuRest(x.restaurante_id))&&(!rest||x.restaurante_id===rest)&&(!tipo||x.tipo===tipo)&&(!mes||String(x.data_leitura).slice(0,7)===mes)).sort((a,b)=>String(b.data_leitura).localeCompare(String(a.data_leitura)));
+ body.innerHTML=rows.map(x=>{const r=restaurantes.find(z=>z.id===x.restaurante_id),resp=usuarios.find(z=>z.id===x.responsavel_id),intervalo=intervaloConsumo(x),unidade=consumoMetas.find(m=>m.restaurante_id===x.restaurante_id&&m.tipo===x.tipo)?.unidade||(x.tipo==='AGUA'?'m³':'kWh');return `<tr><td><b>${esc(r?.codigo||'—')}</b> — ${esc(r?.nome||'')}</td><td>${x.tipo==='AGUA'?'Água':'Energia elétrica'}</td><td>${fmt(x.data_leitura)}</td><td>${fmtConsumo(x.leitura)}</td><td>${intervalo.anterior?fmtConsumo(intervalo.consumo_calculado)+' '+esc(unidade):'—'}</td><td>${fmtConsumo(x.fator_multiplicador||1)}</td><td>${esc(resp?.nome||'—')}</td><td>${podeGerenciar?`<button class="secondary" style="width:auto;padding:6px 10px" onclick="editarLeituraConsumo('${x.id}')">Editar</button> <button class="danger" style="width:auto;padding:6px 10px" onclick="excluirLeituraConsumo('${x.id}')">Excluir</button>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="8">Nenhuma leitura encontrada para os filtros.</td></tr>';
+}
+
+function editarLeituraConsumo(id){
+ if(!isGestor())return;
+ const x=consumoLeituras.find(z=>z.id===id);if(!x)return;
+ if(!isAdmin()&&!temMeuRest(x.restaurante_id))return msg('consumoMsg','Você não tem permissão para editar leituras deste PDV.');
+ leituraConsumoEmEdicao=id;
+ $('cRest').value=x.restaurante_id;$('cTipo').value=x.tipo;$('cData').value=x.data_leitura;$('cLeitura').value=x.leitura;$('cFator').value=x.fator_multiplicador||1;
+ $('cSalvarLeitura').textContent='Salvar alterações';$('cSalvarLeitura').style.background='#176b3a';
+ let cancelar=$('cCancelarEdicao');if(!cancelar){cancelar=document.createElement('button');cancelar.id='cCancelarEdicao';cancelar.type='button';cancelar.className='secondary';cancelar.textContent='Cancelar edição';cancelar.onclick=cancelarEdicaoLeitura;$('cSalvarLeitura').insertAdjacentElement('afterend',cancelar)}
+ $('consumoMsg').classList.add('hidden');$('cRest').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function cancelarEdicaoLeitura(){
+ leituraConsumoEmEdicao=null;$('cSalvarLeitura').textContent='Registrar leitura';$('cSalvarLeitura').style.background='#d91e18';$('cCancelarEdicao')?.remove();$('cLeitura').value='';$('cFator').value='1';
+}
+
+async function excluirLeituraConsumo(id){
+ if(!isGestor())return;
+ const x=consumoLeituras.find(z=>z.id===id);if(!x)return;
+ if(!isAdmin()&&!temMeuRest(x.restaurante_id))return msg('consumoMsg','Você não tem permissão para excluir leituras deste PDV.');
+ const r=restaurantes.find(z=>z.id===x.restaurante_id);
+ if(!confirm(`Confirma excluir a leitura de ${r?.codigo||'PDV'} (${x.tipo==='AGUA'?'Água':'Energia'}) de ${fmt(x.data_leitura)}? Os cálculos dos intervalos seguintes serão atualizados.`))return;
+ const{error}=await sb.from('consumo_leituras').delete().eq('id',id);
+ if(error)return msg('consumoMsg','Falha ao excluir leitura: '+error.message);
+ if(leituraConsumoEmEdicao===id)cancelarEdicaoLeitura();
+ msg('consumoMsg','Leitura excluída com sucesso.',true);await carregar();
+}
+
+async function salvarLeituraConsumo(){
+ if(!isGestor())return;
+ const restaurante_id=$('cRest').value,tipo=$('cTipo').value,data_leitura=$('cData').value,leitura=Number($('cLeitura').value),fator_multiplicador=Number($('cFator').value||1);
+ if(!restaurante_id||!data_leitura||!Number.isFinite(leitura)||leitura<0||!Number.isFinite(fator_multiplicador)||fator_multiplicador<=0)return msg('consumoMsg','Informe PDV, data, leitura e fator multiplicador válido.');
+ if(!isAdmin()&&!meusRestIds().includes(restaurante_id))return msg('consumoMsg','Você só pode lançar leitura nos PDVs vinculados ao seu usuário.');
+ const existente=consumoLeituras.find(x=>x.restaurante_id===restaurante_id&&x.tipo===tipo&&x.data_leitura===data_leitura&&x.id!==leituraConsumoEmEdicao);
+ if(existente)return msg('consumoMsg','Já existe uma leitura desse tipo para este PDV e data. Escolha outra data.');
+ const mesmaSerie=consumoLeituras.filter(x=>x.restaurante_id===restaurante_id&&x.tipo===tipo&&x.id!==leituraConsumoEmEdicao).sort((a,b)=>String(a.data_leitura).localeCompare(String(b.data_leitura)));
+ const anterior=[...mesmaSerie].filter(x=>String(x.data_leitura)<data_leitura).at(-1)||null;
+ const posterior=mesmaSerie.find(x=>String(x.data_leitura)>data_leitura)||null;
+ if(anterior&&leitura<Number(anterior.leitura))return msg('consumoMsg','A leitura não pode ser menor que a leitura anterior.');
+ if(posterior&&leitura>Number(posterior.leitura))return msg('consumoMsg','A leitura não pode ser maior que a próxima leitura já registrada.');
+ const payload={restaurante_id,tipo,data_leitura,leitura,fator_multiplicador,responsavel_id:leituraConsumoEmEdicao?(consumoLeituras.find(x=>x.id===leituraConsumoEmEdicao)?.responsavel_id||usuario.id):usuario.id};
+ const estavaEditando=!!leituraConsumoEmEdicao;
+ const q=estavaEditando?await sb.from('consumo_leituras').update(payload).eq('id',leituraConsumoEmEdicao):await sb.from('consumo_leituras').insert(payload);
+ if(q.error)return msg('consumoMsg',(estavaEditando?'Falha ao atualizar':'Falha ao registrar')+': '+q.error.message);
+ cancelarEdicaoLeitura();msg('consumoMsg',estavaEditando?'Leitura atualizada com sucesso.':'Leitura registrada com sucesso.',true);await carregar();
+}
+
+async function salvarMetaConsumo(){
+ if(!isAdmin())return;
+ const restaurante_id=$('cMetaRest').value,tipo=$('cMetaTipo').value,media_ideal=Number($('cMetaValor').value),unidade=$('cMetaUnidade').value.trim()||(tipo==='AGUA'?'m³':'kWh');
+ if(!restaurante_id||!Number.isFinite(media_ideal)||media_ideal<=0)return msg('cMetaMsg','Informe PDV e média diária ideal maior que zero.');
+ const atual=consumoMetas.find(x=>x.restaurante_id===restaurante_id&&x.tipo===tipo);
+ const q=atual?await sb.from('consumo_metas').update({media_ideal,unidade,atualizado_por:usuario.id}).eq('id',atual.id):await sb.from('consumo_metas').insert({restaurante_id,tipo,media_ideal,unidade,atualizado_por:usuario.id});
+ if(q.error)return msg('cMetaMsg','Erro ao salvar meta: '+q.error.message);
+ msg('cMetaMsg','Média diária ideal salva. O alerta será exibido para todos os usuários.',true);$('cMetaValor').value='';await carregar();
+}
+let alertasConsumoMonitorados=new Set(),monitorConsumoTimer=null;
+function emitirSomConsumoTeste(){
+ if(!consumoAudio||consumoAudio.state!=='running')throw new Error('O áudio do navegador não está ativo.');
+ const osc=consumoAudio.createOscillator(),gain=consumoAudio.createGain();
+ osc.type='sine';osc.frequency.setValueAtTime(880,consumoAudio.currentTime);
+ gain.gain.setValueAtTime(.001,consumoAudio.currentTime);
+ gain.gain.linearRampToValueAtTime(.18,consumoAudio.currentTime+.04);
+ gain.gain.setValueAtTime(.18,consumoAudio.currentTime+.24);
+ gain.gain.exponentialRampToValueAtTime(.001,consumoAudio.currentTime+.42);
+ osc.connect(gain);gain.connect(consumoAudio.destination);osc.start();osc.stop(consumoAudio.currentTime+.43);
+}
+async function ativarSomConsumo(){
+ if(!isAdmin())return;
+ const b=$('btnSomConsumo');if(b){b.disabled=true;b.textContent='Testando áudio...';}
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error('Este navegador não oferece suporte ao áudio.');
+  if(!consumoAudio||consumoAudio.state==='closed')consumoAudio=new Ctx();
+  await consumoAudio.resume();
+  emitirSomConsumoTeste();
+  if(b){b.textContent='Som ativado ✓';b.disabled=false;b.title='Clique para testar novamente o sinal sonoro';}
+  const msgEl=$('dashConsumoAlertas');if(msgEl&&calcularAlertasConsumo().length)msgEl.insertAdjacentHTML('afterbegin','<div class="badge ok">Som de teste emitido; alertas ativos monitorados.</div>');
+ }catch(e){if(b){b.disabled=false;b.textContent='Tentar ativar som novamente';}alert('Não foi possível emitir o som: '+(e?.message||e));}
+}
+async function tocarAlertaConsumo(){
+ if(!isAdmin())return false;
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  if(!Ctx)return false;
+  if(!consumoAudio||consumoAudio.state==='closed')consumoAudio=new Ctx();
+  if(consumoAudio.state!=='running')await consumoAudio.resume();
+  if(consumoAudio.state!=='running')return false;
+  // Aguarda a conclusão real da sequência antes de confirmar o envio no banco.
+  const sequencia=[{freq:880,inicio:0,dur:0.42},{freq:660,inicio:0.52,dur:0.42},{freq:880,inicio:1.04,dur:0.55}];
+  const base=consumoAudio.currentTime+0.06;
+  const finalizacoes=sequencia.map(({freq,inicio,dur})=>new Promise((resolve,reject)=>{
+   try{
+    const osc=consumoAudio.createOscillator();
+    const gain=consumoAudio.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(freq,base+inicio);
+    gain.gain.setValueAtTime(0.0001,base+inicio);
+    gain.gain.linearRampToValueAtTime(0.32,base+inicio+0.035);
+    gain.gain.setValueAtTime(0.32,base+inicio+dur*0.72);
+    gain.gain.exponentialRampToValueAtTime(0.0001,base+inicio+dur);
+    osc.connect(gain);gain.connect(consumoAudio.destination);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();resolve();};
+    osc.onerror=()=>reject(new Error('Falha na reprodução do alerta sonoro.'));
+    osc.start(base+inicio);osc.stop(base+inicio+dur+0.02);
+   }catch(e){reject(e);}
+  }));
+  await Promise.all(finalizacoes);
+  return consumoAudio.state==='running';
+ }catch(e){console.warn('Não foi possível reproduzir o alerta sonoro.',e);return false;}
+}
+async function monitorarAlertasConsumo(){
+ if(!usuario||!isAdmin())return;
+ const [l,m]=await Promise.all([
+  sb.from('consumo_leituras').select('*,restaurante:restaurantes!consumo_leituras_restaurante_id_fkey(codigo,nome)').order('data_leitura'),
+  sb.from('consumo_metas').select('*,restaurante:restaurantes!consumo_metas_restaurante_id_fkey(codigo,nome)')
+ ]);
+ if(l.error||m.error){console.warn('Não foi possível atualizar alertas de consumo.',l.error||m.error);return;}
+ consumoLeituras=l.data||[];consumoMetas=m.data||[];
+ const atuais=calcularAlertasConsumo();
+ const payload=atuais.map(a=>({
+  restaurante_id:a.restaurante_id,tipo:a.tipo,
+  media_diaria:a.media_diaria,meta_diaria:a.meta?.media_ideal,percentual:a.percentual
+ }));
+ const {data:avisos,error:rpcError}=await sb.rpc('sincronizar_alertas_consumo',{p_alertas:payload});
+ if(rpcError){console.warn('Falha ao persistir ocorrências de consumo.',rpcError);}
+ else if(Array.isArray(avisos)&&avisos.length){
+  const tocou=await tocarAlertaConsumo();
+  const ids=avisos.map(a=>a.id).filter(Boolean);
+  if(tocou&&ids.length){
+   const {error:ackError}=await sb.rpc('confirmar_envio_alerta_consumo',{p_ids:ids});
+   if(ackError)console.warn('Som emitido, mas não foi possível confirmar o envio no histórico.',ackError);
+  }else if(!tocou){
+   console.warn('Há alerta de consumo aguardando áudio. Verifique se o som foi ativado nesta sessão do navegador.');
+   const aviso=$('dashConsumoAlertas');if(aviso)aviso.insertAdjacentHTML('afterbegin','<div class="badge att">Alerta sonoro pendente: clique em Ativar alerta sonoro para liberar o áudio neste navegador.</div>');
+  }
+ }
+ const el=$('dashConsumoAlertas');
+ if(el)el.innerHTML=atuais.length
+  ?atuais.map(a=>'<div><b>'+esc(a.codigo)+' — '+esc(a.nome)+'</b> · '+esc(a.tipoLabel)+': '+a.consumoFmt+' / '+a.metaFmt+' · '+a.percentual.toFixed(1)+'% acima</div>').join('')
+  :'✓ Nenhum restaurante acima da meta ideal.';
+ const {data:historico,error:histError}=await sb.from('alertas_consumo').select('*').order('iniciado_em',{ascending:false}).limit(50);
+ const histEl=$('dashConsumoHistorico');
+ if(histEl){
+  if(histError)histEl.textContent='Não foi possível carregar o histórico: '+histError.message;
+  else if(!historico?.length)histEl.textContent='Nenhuma ocorrência registrada.';
+  else histEl.innerHTML=historico.map(x=>{
+   const r=restaurantes.find(z=>z.id===x.restaurante_id);
+   const status=x.status==='ATIVO'?'ATIVO':'ENCERRADO';
+   return '<div style="padding:7px 0;border-bottom:1px solid #eee"><b>'+esc(r?.codigo||'PDV')+' — '+esc(r?.nome||'')+'</b> · '+(x.tipo==='AGUA'?'Água':'Energia')+' · <span class="badge '+(x.status==='ATIVO'?'att':'ok')+'">'+status+'</span><br>Início: '+new Date(x.iniciado_em).toLocaleString('pt-BR')+(x.encerrado_em?' · Encerrado: '+new Date(x.encerrado_em).toLocaleString('pt-BR'):'')+' · Média: '+fmtConsumo(x.media_diaria)+' / Meta: '+fmtConsumo(x.meta_diaria)+' · Variação: '+Number(x.percentual||0).toFixed(1)+'%</div>';
+  }).join('');
+ }
+}
+function iniciarMonitorConsumo(){
+ if(monitorConsumoTimer)clearInterval(monitorConsumoTimer);
+ if(!isAdmin())return;
+ alertasConsumoMonitorados=new Set(calcularAlertasConsumo().map(a=>a.restaurante_id+'|'+a.tipo));
+ monitorConsumoTimer=setInterval(monitorarAlertasConsumo,60000);
+ monitorarAlertasConsumo();
+}
+
+function pdvPermitidoExaustao(r){return pdvsPermitidosExaustao.has(String(r.codigo||'').trim().toUpperCase())}
+
+function restaurantesExaustao(){return restaurantes.filter(r=>r.ativo!==false&&pdvPermitidoExaustao(r))}
+function dataMaisMeses(data,meses){const d=new Date(data+'T12:00:00');const dia=d.getDate();d.setMonth(d.getMonth()+meses);if(d.getDate()<dia)d.setDate(0);return d.toISOString().slice(0,10)}
+
+function statusLimpeza(x){const prox=dataMaisMeses(x.data_limpeza,frequenciasExaustao[x.tipo]);const hoje=new Date().toISOString().slice(0,10);return {prox,vencida:prox<hoje}}
+
+function ultimasLimpezas(){const m=new Map();limpezasExaustao.forEach(x=>{const k=x.restaurante_id+'|'+x.tipo,old=m.get(k);if(!old||x.data_limpeza>old.data_limpeza)m.set(k,x)});return m}
+
+function preencherSelectExaustao(){
+ const sel=$('xRest'),filtro=$('xFiltroRest');
+ const lista=restaurantesExaustao().filter(r=>isAdmin()||temMeuRest(r.id));
+ if(sel){const old=sel.value;sel.innerHTML=lista.map(r=>`<option value="${r.id}">${esc(r.codigo)} — ${esc(r.nome)}</option>`).join('');if(lista.some(r=>r.id===old))sel.value=old}
+ if(filtro){const old=filtro.value;filtro.innerHTML='<option value="">Todos os restaurantes</option>'+lista.map(r=>`<option value="${r.id}">${esc(r.codigo)} — ${esc(r.nome)}</option>`).join('');if(lista.some(r=>r.id===old))filtro.value=old}
+}
+
+function renderExaustao(){
+ if(!$('exaustaoBody'))return;
+ $('exaustaoCadastroCard')?.classList.toggle('hidden',!isGestor());
+ preencherSelectExaustao();
+ const ult=ultimasLimpezas(),filtro=$('xFiltroRest')?.value||'';
+ const lista=restaurantesExaustao().filter(r=>!filtro||r.id===filtro);
+ $('exaustaoBody').innerHTML=lista.map(r=>{
+  const cells=['DUTOS','EXAUSTOR','LAVADOR'].map(t=>{
+   const x=ult.get(r.id+'|'+t);
+   if(!x)return '<td><span class="badge att">SEM REGISTRO</span></td>';
+   const st=statusLimpeza(x);
+   return `<td>${fmt(x.data_limpeza)}<br><span class="small muted">Próxima: ${fmt(st.prox)}</span><br><span class="badge ${st.vencida?'crit':'ok'}">${st.vencida?'VENCIDA':'EM DIA'}</span></td>`
+  }).join('');
+  return `<tr><td><b>${esc(r.codigo)}</b> — ${esc(r.nome)}</td>${cells}</tr>`
+ }).join('')||'<tr><td colspan="4">Nenhum restaurante encontrado para o filtro.</td></tr>';
+ renderHistoricoExaustao();
+}
+
+function renderHistoricoExaustao(){
+ const tbody=$('exaustaoHistorico');if(!tbody)return;
+ const busca=($('xBuscaHistorico')?.value||'').trim().toLocaleLowerCase('pt-BR');
+ const tipo=$('xFiltroTipoHistorico')?.value||'';
+ const hist=limpezasExaustao.filter(x=>{
+  const rest=restaurantes.find(r=>r.id===x.restaurante_id);
+  if(!rest||rest.ativo===false||!pdvPermitidoExaustao(rest))return false;
+  if(tipo&&x.tipo!==tipo)return false;
+  const responsavel=x.responsavel?.nome||'';
+  const campos=[rest.codigo,rest.nome,nomesExaustao[x.tipo],x.data_limpeza,fmt(x.data_limpeza),responsavel].join(' ').toLocaleLowerCase('pt-BR');
+  return !busca||campos.includes(busca);
+ }).sort((a,b)=>String(b.data_limpeza).localeCompare(String(a.data_limpeza)));
+ tbody.innerHTML=hist.map(x=>{
+  const st=statusLimpeza(x),rest=restaurantes.find(r=>r.id===x.restaurante_id);
+  const podeExcluir=isGestor()&&temMeuRest(x.restaurante_id); return `<tr><td>${esc(rest?.codigo||'—')} — ${esc(rest?.nome||'')}</td><td>${nomesExaustao[x.tipo]||x.tipo}</td><td>${fmt(x.data_limpeza)}</td><td>${fmt(st.prox)} <span class="badge ${st.vencida?'crit':'ok'}">${st.vencida?'VENCIDA':'EM DIA'}</span></td><td>${esc(x.responsavel?.nome||'—')}</td><td>${podeExcluir?`<button type="button" onclick="excluirLimpezaExaustao('${x.id}')" style="background:#b42318;color:#fff;padding:5px 9px">Excluir</button>`:'—'}</td></tr>`
+ }).join('')||'<tr><td colspan="5">Nenhuma preventiva encontrada com os filtros informados.</td></tr>';
+}
+
+function calcularAlertasExaustao(){const ult=ultimasLimpezas(),hoje=new Date().toISOString().slice(0,10),out=[];restaurantesExaustao().forEach(r=>['DUTOS','EXAUSTOR','LAVADOR'].forEach(t=>{const x=ult.get(r.id+'|'+t);if(!x){out.push({rest:r,t,sem:true});return}const prox=dataMaisMeses(x.data_limpeza,frequenciasExaustao[t]);if(prox<hoje)out.push({rest:r,t,x,prox});}));return out}
+
+function renderAlertasExaustao(){const el=$('dashExaustaoAlertas');if(!el)return;const a=calcularAlertasExaustao();el.innerHTML=a.length?a.map(x=>`<div style="padding:8px 0;border-bottom:1px solid #eee"><span class="badge crit">${x.sem?'SEM REGISTRO':'LIMPEZA VENCIDA'}</span> <b>${esc(x.rest.codigo)} — ${esc(x.rest.nome)}</b> · ${nomesExaustao[x.t]} ${x.sem?'· Cadastre a primeira limpeza':`· Venceu em ${fmt(x.prox)}`}</div>`).join(''):'<div class="small muted">✓ Todas as limpezas estão dentro da frequência definida.</div>'}
+
+async function salvarLimpezaExaustao(){const restaurante_id=$('xRest').value,tipo=$('xTipo').value,data_limpeza=$('xData').value;if(!restaurante_id||!data_limpeza)return msg('exaustaoMsg','Informe o restaurante e a data da limpeza.');const restSelecionado=restaurantes.find(r=>r.id===restaurante_id);if(!restSelecionado||!pdvPermitidoExaustao(restSelecionado))return msg('exaustaoMsg','Este PDV não está habilitado para o controle de limpeza de exaustão.');if(!isGestor())return msg('exaustaoMsg','Acesso permitido somente ao Gestor ou Administrador.');if(!temMeuRest(restaurante_id))return msg('exaustaoMsg','Você só pode registrar limpeza nos PDVs vinculados ao seu usuário.');const duplicado=limpezasExaustao.some(x=>x.restaurante_id===restaurante_id&&x.tipo===tipo&&x.data_limpeza===data_limpeza);if(duplicado)return msg('exaustaoMsg','Já existe um lançamento para este PDV, serviço e data. Confira o histórico antes de registrar novamente.');const q=await sb.from('limpezas_exaustao').insert({restaurante_id,tipo,data_limpeza,responsavel_id:usuario.id});if(q.error)return msg('exaustaoMsg','Não foi possível registrar. Verifique se a tabela de controle de exaustão foi criada no Supabase: '+q.error.message);msg('exaustaoMsg','Limpeza registrada com sucesso.',true);await carregar();renderExaustao()}
+
+
+async function excluirLimpezaExaustao(id){
+ const item=limpezasExaustao.find(x=>x.id===id);
+ if(!item)return msg('exaustaoMsg','Registro não encontrado. Atualize o histórico.');
+ if(!isGestor()||!temMeuRest(item.restaurante_id))return msg('exaustaoMsg','Você não tem permissão para excluir este registro.');
+ if(!confirm('Confirma a exclusão deste lançamento de limpeza? Esta ação não poderá ser desfeita.'))return;
+ const q=await sb.from('limpezas_exaustao').delete().eq('id',id);
+ if(q.error)return msg('exaustaoMsg','Não foi possível excluir: '+q.error.message);
+ msg('exaustaoMsg','Lançamento excluído com sucesso.',true);
+ await carregar();renderExaustao();
+}
+
+function showPage(id){if(['pecasCadastro','equipamentos','ferramentas'].includes(id)&&!isGestor())return;if(['restaurantes','usuarios'].includes(id)&&!isAdmin())return;if(id==='pirometros'&&!isGestor()&&perfil!=='Operacional')return;document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');if(id==='dashboard'){renderDashboard();requestAnimationFrame(()=>renderDashboard())}if(id==='consumo'){fillConsumoRest();renderConsumo()}if(id==='exaustao')renderExaustao();if(id==='restaurantes')renderRestaurantes();if(id==='pecasCadastro'){prepararPecaRest();renderPecas()}if(id==='estoque'){renderEstoque()}if(id==='ferramentas')carregarColaboradores();if(id==='usuarios')renderUsuarios()}
 (async()=>{const{data}=await sb.auth.getSession();if(data.session)await iniciar(data.session.user)})();
 </script>
 </body></html>
+<script async data-explicit-opt-in="true" data-deployment-id="dpl_3ndyBeEaqbjsGHh8Tt4zgRcs2K7r" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_BQeQvYciXoDMpa6NPfWfnhjJcJTG" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_2RYYuFvWAuuTGPuyUJuUFqXKk5oo" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_Dy7sh5fxFHSknTMJofa9zbFyR62E" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_EmhoEn8FrNKmcD4k21R55JaNzKG4" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_GtBGEKuotqcEeTBpdMBNeh2yTihb" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_F8PMyiBiLvHwmkpnQj9JSf6M7Mhc" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_EwKyJjtUB7KD1EgsJmfwLR5uY3qd" src="https://vercel.live/_next-live/feedback/feedback.js"></script>
