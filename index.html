@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inventário Cahetel — V50 Homologação</title>
+<title>Inventário Cahetel — V51 Homologação</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>window.SUPABASE_URL="https://kbqymaubkjzqmbrqeoil.supabase.co";window.SUPABASE_ANON_KEY="sb_publishable_uzOyHANcdJm_tvfSDEnGAg_dR62Tou2";</script>
 <style>
@@ -191,6 +191,9 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;bord
 </div>
 <div class="small muted">O item deve estar vinculado a pelo menos um PDV. Administrador pode selecionar vários PDVs; Gestor pode administrar somente os PDVs liberados para ele.</div>
 <button id="pSalvar" onclick="salvarPeca()">Cadastrar item</button><button id="pCancelar" class="hidden" style="width:auto" onclick="limparPeca()">Cancelar edição</button><div id="pecaMsg" class="msg hidden"></div>
+<h3>Pesquisar item já cadastrado</h3>
+<div class="filterbar"><input id="pBusca" type="search" placeholder="Buscar por código, descrição ou equipamento..." oninput="renderPecas()"></div>
+<div class="small muted">A pesquisa filtra os itens disponíveis para o seu perfil. Selecione <b>Editar</b> na linha do item para carregar os dados no formulário e salvar as alterações.</div>
 <div style="overflow:auto"><table><thead><tr><th>Código</th><th>Descrição</th><th>Equipamento</th><th>Ideal</th><th>Criticidade</th><th>Unidade</th><th>PDVs</th><th>Ação</th></tr></thead><tbody id="pecasBody"></tbody></table></div>
 </div></section>
 
@@ -461,7 +464,15 @@ if(isAdmin()){const d=await sb.from('pecas_restaurantes').delete().eq('peca_id',
 else {const permitidos=new Set(meusRestIds()),selPermitidos=sel.filter(x=>permitidos.has(x));for(const rid of permitidos){const d=await sb.from('pecas_restaurantes').delete().eq('peca_id',id).eq('restaurante_id',rid);if(d.error)return msg('pecaMsg','Erro na associação: '+d.error.message)}if(selPermitidos.length){const a=await sb.from('pecas_restaurantes').insert(selPermitidos.map(restaurante_id=>({peca_id:id,restaurante_id,ativo:true})));if(a.error)return msg('pecaMsg','Erro nas associações: '+a.error.message)}}
 msg('pecaMsg',pecaEdit?'Item atualizado com sucesso.':'Item cadastrado com sucesso.',true);limparPeca();await carregar()}
 function limparPeca(){pecaEdit=null;$('pCodigo').value='';$('pDescricao').value='';$('pEquipamento').value='';$('pIdeal').value='';$('pCriticidade').value='';$('pUnidade').value='UN';vinculosPecaSelecionados=new Set();atualizarResumoVinculos();$('pCancelar').classList.add('hidden');$('pSalvar').textContent='Cadastrar item'}
-function renderPecas(){if(!isGestor())return;const mr=meuRest(),lista=pecas.filter(p=>p.ativo!==false&&(isAdmin()||pecasRest.some(a=>a.peca_id===p.id&&a.restaurante_id===mr&&a.ativo!==false)));$('pecasBody').innerHTML=lista.map(p=>{const pdvs=pecasRest.filter(a=>a.peca_id===p.id&&a.ativo!==false).map(a=>restaurantes.find(r=>r.id===a.restaurante_id)?.codigo).filter(Boolean).join(', ');return`<tr><td>${esc(p.codigo)}</td><td>${esc(p.descricao)}</td><td>${esc(p.equipamento||'—')}</td><td>${p.quantidade_ideal}</td><td>${esc(p.criticidade||'—')}</td><td>${esc(p.unidade||'UN')}</td><td>${esc(pdvs||'Sem PDV')}</td><td class="actions"><button onclick="editarPeca('${p.id}')">Editar</button><button onclick="desativarPeca('${p.id}')">Desativar</button></td></tr>`}).join('')||'<tr><td colspan="8"><b>Nenhum item cadastrado.</b> A base está limpa para a nova implantação.</td></tr>'}
+function renderPecas(){
+if(!isGestor())return;
+const q=($('pBusca')?.value||'').trim().toLocaleLowerCase('pt-BR');
+const lista=pecas.filter(p=>p.ativo!==false&&(isAdmin()||pecasRest.some(a=>a.peca_id===p.id&&temMeuRest(a.restaurante_id)&&a.ativo!==false))&&(!q||(`${p.codigo||''} ${p.descricao||''} ${p.equipamento||''} ${p.criticidade||''}`).toLocaleLowerCase('pt-BR').includes(q)));
+$('pecasBody').innerHTML=lista.map(p=>{
+const pdvs=pecasRest.filter(a=>a.peca_id===p.id&&a.ativo!==false).map(a=>restaurantes.find(r=>r.id===a.restaurante_id)?.codigo).filter(Boolean).join(', ');
+return`<tr><td>${esc(p.codigo)}</td><td>${esc(p.descricao)}</td><td>${esc(p.equipamento||'—')}</td><td>${p.quantidade_ideal}</td><td>${esc(p.criticidade||'—')}</td><td>${esc(p.unidade||'UN')}</td><td>${esc(pdvs||'Sem PDV')}</td><td class="actions"><button onclick="editarPeca('${p.id}')">Editar</button><button onclick="desativarPeca('${p.id}')">Desativar</button></td></tr>`
+}).join('')||'<tr><td colspan="8">Nenhum item encontrado para a pesquisa ou para os PDVs permitidos.</td></tr>';
+}
 function editarPeca(id){const p=pecas.find(x=>x.id===id);if(!p)return;const mr=meuRest();if(!isAdmin()&&!pecasRest.some(a=>a.peca_id===id&&a.restaurante_id===mr&&a.ativo!==false))return msg('pecaMsg','Acesso restrito ao restaurante vinculado.');pecaEdit=id;$('pCodigo').value=p.codigo||'';$('pDescricao').value=p.descricao||'';$('pEquipamento').value=p.equipamento||'';$('pIdeal').value=p.quantidade_ideal??0;$('pCriticidade').value=p.criticidade||'';$('pUnidade').value=p.unidade||'UN';vinculosPecaSelecionados=new Set(pecasRest.filter(a=>a.peca_id===id&&a.ativo!==false).map(a=>a.restaurante_id));atualizarResumoVinculos();$('pCancelar').classList.remove('hidden');$('pSalvar').textContent='Salvar alterações';showPage('pecasCadastro')}
 async function desativarPeca(id){if(!confirm('Desativar este item? O histórico será preservado.'))return;const{error}=await sb.from('pecas').update({ativo:false}).eq('id',id);if(error)return msg('pecaMsg','Erro: '+error.message);await carregar()}
 
